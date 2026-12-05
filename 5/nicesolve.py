@@ -29,12 +29,12 @@ with open(sys.argv[1]) as f:
     oldlength = 0
     while oldlength != len(output):
         oldlength = len(output)
-        newoutput = set()
-        for rule in rules:
-            for o in output:
-                if len(res:=rule(o)) < 5:
-                    newoutput.add(int(res))
-        output |= newoutput
+        output |= {
+            int(rule(o))
+            for rule in rules
+            for o in set(output)
+            if len(res := rule(o)) < 5
+        }
         if not (loops := loops - 1):
             print(sum(output))
     print(sum(output))
