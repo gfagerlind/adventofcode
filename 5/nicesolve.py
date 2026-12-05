@@ -2,78 +2,39 @@ import sys
 from functools import lru_cache, partial
 import re
 
-
-@lru_cache
-def append(x, a):
-    return str(x) + str(a)
+REG = re.compile("\\d+")
 
 
-@lru_cache
-def mult(x, a):
-    return str(x * a)
-
-
-@lru_cache
-def div(x, a):
-    return str(x // a)
-
-
-@lru_cache
-def rep(x, a, b):
-    return str(x).replace(str(a), str(b))
-
-
-@lru_cache
-def oct2(x):
-    return oct(x)[2:]
-
-
-@lru_cache
-def bksp(x):
-    if len(str(x)) > 1:
-        return str(x)[:-1]
-    return str(x)
+def parserule(r):
+    nums = list(map(int, REG.findall(r)))
+    if "*" in r:
+        return partial(lambda x, a: str(x * a), a=nums[0])
+    if "/" in r:
+        return partial(lambda x, a: str(x // a), a=nums[0])
+    if "oct" in r:
+        return lambda x: oct(x)[2:]
+    if "bksp" in r:
+        return lambda x: str(x)[:-1] if len(str(x)) > 1 else str(x)
+    if "->" in r:
+        return partial(
+            lambda x, a, b: str(x).replace(str(a), str(b)), a=nums[0], b=nums[1]
+        )
+    return partial(lambda x, a: str(x) + str(a), a=nums[0])
 
 
 with open(sys.argv[1]) as f:
-    rules = set()
     output = set([0])
-    reg = re.compile("\\d+")
-    for r in f.read().strip().split(" "):
-        nums = list(map(int,reg.findall(r)))
-        if "*" in r:
-            rules.add(partial(mult, a=nums[0]))
-            continue
-        if "/" in r:
-            rules.add(partial(div, a=nums[0]))
-            continue
-        if "oct" in r:
-            rules.add(oct2)
-            continue
-        if "bksp" in r:
-            rules.add(bksp)
-            continue
-        if "->" in r:
-            rules.add(partial(rep, a=nums[0], b=nums[1]))
-            continue
-        rules.add(partial(append, a=nums[0]))
-    for i in range(3):
-        newoutput = set()
-        for rule in rules:
-            for o in output:
-                res = rule(o)
-                if len(res) < 5:
-                    newoutput.add(int(res))
-        output |= newoutput
-    print(sum(output))
+    rules = {parserule(r) for r in f.read().strip().split(" ")}
+    loops = 3
     oldlength = 0
     while oldlength != len(output):
         oldlength = len(output)
         newoutput = set()
         for rule in rules:
             for o in output:
-                res = rule(o)
-                if len(res) < 5:
+                if len(res:=rule(o)) < 5:
                     newoutput.add(int(res))
         output |= newoutput
+        if not (loops := loops - 1):
+            print(sum(output))
     print(sum(output))
